@@ -35,37 +35,31 @@ def index(state: State) -> Page:
         completed_count = sum(1 for a in state.assignments if a.is_completed)
         summary = f"Total: {len(state.assignments)} | Completed: {completed_count}"
 
-    assignment_text = []
-    assignment_buttons = []
-
+    task_rows = []
     for i, a in enumerate(state.assignments):
-
         if state.current_filter == "Pending" and a.is_completed:
             continue
-
         if state.current_filter == "Completed" and not a.is_completed:
             continue
-
         if state.selected_subject != "All" and a.subject != state.selected_subject:
             continue
 
         urgency = " [URGENT]" if a.is_urgent else ""
         status = "Done" if a.is_completed else "Pending"
+        label = f"• {a.name}{urgency} ({a.subject}) - Due: {a.due_date} - [{status}]"
 
-        assignment_text.append(
-            f"{a.name}{urgency} ({a.subject}) - Due: {a.due_date} - [{status}]"
+        task_rows.append(
+            Row(
+                label,
+                Button("Toggle Status", toggle_completion, Argument("item_index", i)),
+                Button("Delete", delete_assignment, Argument("item_index", i))
+            )
         )
 
-        assignment_buttons.append(
-            Button("Toggle Status", toggle_completion, Argument("item_index", i))
-        )
-
-        assignment_buttons.append(
-            Button("Delete", delete_assignment, Argument("item_index", i))
-        )
-
-    if len(assignment_text) == 0:
-        assignment_text.append("No assignments match your filters.")
+    if len(task_rows) == 0:
+        task_section = Div("No assignments match your filters.")
+    else:
+        task_section = Div(*task_rows)
 
     navigation = Row(
         Button("Add Assignment", add_assignment_page),
@@ -74,46 +68,33 @@ def index(state: State) -> Page:
         Button("View Pending", pending_tasks_page)
     )
 
-    tasks = BulletedList(assignment_text)
-
-    action_buttons = Row(*assignment_buttons)
-
-    dashboard = Row(
-        navigation,
-        tasks,
-        action_buttons
-    )
-
-    return Page(
+    return Page(state, [
         "Student Assignment Tracker",
         state.status_message,
         summary,
-        dashboard
-    )
+        navigation,
+        task_section
+    ])
 
 
 @route
 def add_assignment_page(state: State) -> Page:
     """Displays the form for adding an assignment."""
 
-    form = Row(
-        TextBox("name", label="Assignment Name"),
-        SelectBox("subject", SUBJECTS, label="Subject"),
-        TextBox("due_date", label="Due Date (e.g. Nov 20)"),
-        CheckBox("is_urgent", label="High Priority / Urgent")
-    )
-
-    buttons = Row(
-        Button("Save Assignment", create_assignment),
-        Button("Back to Home", index)
-    )
-
-    return Page(
+    return Page(state, [
         "Add New Assignment",
         "Enter your assignment information below.",
-        form,
-        buttons
-    )
+        Div(
+            TextBox("name", label="Assignment Name"),
+            SelectBox("subject", SUBJECTS, label="Subject"),
+            TextBox("due_date", label="Due Date (e.g. Nov 20)"),
+            CheckBox("is_urgent", label="High Priority / Urgent")
+        ),
+        Row(
+            Button("Save Assignment", create_assignment),
+            Button("Back to Home", index)
+        )
+    ])
 
 
 @route
@@ -123,7 +104,6 @@ def create_assignment(state: State, name: str, subject: str,
 
     if name.strip() == "":
         state.status_message = "Error: Assignment name cannot be empty."
-
     else:
         new_assignment = Assignment(
             name,
@@ -132,7 +112,6 @@ def create_assignment(state: State, name: str, subject: str,
             is_urgent,
             False
         )
-
         state.assignments.append(new_assignment)
         state.status_message = f"Successfully added '{name}'!"
 
@@ -166,30 +145,26 @@ def delete_assignment(state: State, item_index: int) -> Page:
 def filter_page(state: State) -> Page:
     """Displays filtering options."""
 
-    filters = Row(
-        SelectBox(
-            "current_filter",
-            ["All", "Pending", "Completed"],
-            label="Status Filter"
-        ),
-        SelectBox(
-            "selected_subject",
-            ["All"] + SUBJECTS,
-            label="Subject Filter"
-        )
-    )
-
-    buttons = Row(
-        Button("Apply Filter", apply_filter),
-        Button("Back to Home", index)
-    )
-
-    return Page(
+    return Page(state, [
         "Filter Assignments",
         "Choose which assignments you want to see.",
-        filters,
-        buttons
-    )
+        Div(
+            SelectBox(
+                "current_filter",
+                ["All", "Pending", "Completed"],
+                label="Status Filter"
+            ),
+            SelectBox(
+                "selected_subject",
+                ["All"] + SUBJECTS,
+                label="Subject Filter"
+            )
+        ),
+        Row(
+            Button("Apply Filter", apply_filter),
+            Button("Back to Home", index)
+        )
+    ])
 
 
 @route
@@ -209,23 +184,17 @@ def completed_tasks_page(state: State) -> Page:
     """Displays completed assignments."""
 
     completed = [a for a in state.assignments if a.is_completed]
+    lines = [f"• {a.name} ({a.subject}), Due: {a.due_date}" for a in completed]
 
-    task_text = []
+    if len(lines) == 0:
+        lines.append("No completed assignments.")
 
-    for a in completed:
-        task_text.append(
-            f"{a.name} ({a.subject}), Due: {a.due_date}"
-        )
-
-    if len(task_text) == 0:
-        task_text.append("No completed assignments.")
-
-    return Page(
+    return Page(state, [
         "Completed Tasks",
         f"Total completed: {len(completed)}",
-        BulletedList(task_text),
+        Div(*lines),
         Button("Back to Home", index)
-    )
+    ])
 
 
 @route
@@ -233,23 +202,17 @@ def pending_tasks_page(state: State) -> Page:
     """Displays pending assignments."""
 
     pending = [a for a in state.assignments if not a.is_completed]
+    lines = [f"• {a.name} ({a.subject}), Due: {a.due_date}" for a in pending]
 
-    task_text = []
+    if len(lines) == 0:
+        lines.append("No pending assignments.")
 
-    for a in pending:
-        task_text.append(
-            f"{a.name} ({a.subject}), Due: {a.due_date}"
-        )
-
-    if len(task_text) == 0:
-        task_text.append("No pending assignments.")
-
-    return Page(
+    return Page(state, [
         "Pending Tasks",
         f"Total pending: {len(pending)}",
-        BulletedList(task_text),
+        Div(*lines),
         Button("Back to Home", index)
-    )
+    ])
 
 
 # UNIT TESTS
