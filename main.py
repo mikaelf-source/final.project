@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass
 from drafter import *
 from bakery import assert_equal
@@ -26,6 +25,7 @@ class State:
     status_message: str
 
 
+@route
 def index(state: State) -> Page:
     """Displays the main dashboard."""
 
@@ -92,6 +92,7 @@ def index(state: State) -> Page:
     )
 
 
+@route
 def add_assignment_page(state: State) -> Page:
     """Displays the form for adding an assignment."""
 
@@ -115,6 +116,7 @@ def add_assignment_page(state: State) -> Page:
     )
 
 
+@route
 def create_assignment(state: State, name: str, subject: str,
                       due_date: str, is_urgent: bool) -> Page:
     """Creates and saves a new assignment."""
@@ -137,6 +139,7 @@ def create_assignment(state: State, name: str, subject: str,
     return index(state)
 
 
+@route
 def toggle_completion(state: State, item_index: int) -> Page:
     """Changes an assignment between completed and pending."""
 
@@ -148,6 +151,7 @@ def toggle_completion(state: State, item_index: int) -> Page:
     return index(state)
 
 
+@route
 def delete_assignment(state: State, item_index: int) -> Page:
     """Deletes an assignment."""
 
@@ -158,6 +162,7 @@ def delete_assignment(state: State, item_index: int) -> Page:
     return index(state)
 
 
+@route
 def filter_page(state: State) -> Page:
     """Displays filtering options."""
 
@@ -187,6 +192,7 @@ def filter_page(state: State) -> Page:
     )
 
 
+@route
 def apply_filter(state: State, current_filter: str,
                  selected_subject: str) -> Page:
     """Applies the selected filters."""
@@ -198,6 +204,7 @@ def apply_filter(state: State, current_filter: str,
     return index(state)
 
 
+@route
 def completed_tasks_page(state: State) -> Page:
     """Displays completed assignments."""
 
@@ -221,6 +228,7 @@ def completed_tasks_page(state: State) -> Page:
     )
 
 
+@route
 def pending_tasks_page(state: State) -> Page:
     """Displays pending assignments."""
 
@@ -311,4 +319,3 @@ if __name__ == "__main__":
         title="Student Assignment Tracker",
         port=8080
     )
-
